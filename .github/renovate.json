@@ -23,14 +23,6 @@
     },
     {
       "customType": "regex",
-      "description": "certbot-dns-eurodns in the Dockerfile",
-      "managerFilePatterns": ["/^letsencrypt/Dockerfile$/"],
-      "matchStrings": ["\\sCERTBOT_DNS_EURODNS_VERSION=(?<currentValue>\\S+)"],
-      "depNameTemplate": "certbot-dns-eurodns",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
       "description": "certbot-dns-hurricane-electric in the Dockerfile",
       "managerFilePatterns": ["/^letsencrypt/Dockerfile$/"],
       "matchStrings": [
@@ -45,16 +37,6 @@
       "managerFilePatterns": ["/^letsencrypt/Dockerfile$/"],
       "matchStrings": ["\\sCERTBOT_DNS_MULTI_VERSION=(?<currentValue>\\S+)"],
       "depNameTemplate": "certbot-dns-multi",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
-      "description": "certbot-dns-norisnetwork in the Dockerfile",
-      "managerFilePatterns": ["/^letsencrypt/Dockerfile$/"],
-      "matchStrings": [
-        "\\sCERTBOT_DNS_NORISNETWORK_VERSION=(?<currentValue>\\S+)"
-      ],
-      "depNameTemplate": "certbot-dns-norisnetwork",
       "datasourceTemplate": "pypi"
     },
     {
@@ -91,7 +73,7 @@
       "commitMessageTopic": "{{depName}}"
     },
     {
-      "description": "certbot and acme are released together, certbot-dns-gehirn follows the certbot version",
+      "description": "certbot and acme are released together",
       "matchManagers": ["custom.regex"],
       "matchPackageNames": ["acme", "certbot"],
       "groupName": "certbot"

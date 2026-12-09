@@ -789,6 +789,8 @@ dns:
   propagation_seconds: 60
 ```
 
+[Full Documentation](https://go-acme.github.io/lego/dns/eurodns/)
+
 </details>
 
 <details>
@@ -830,9 +832,12 @@ dns:
   provider: dns-gehirn
   gehirn_api_secret: gehirn-api-secret
   gehirn_api_token: gehirn-api-token
+  propagation_seconds: 60
 ```
 
-[Full Documentation](https://certbot-dns-gehirn.readthedocs.io/en/stable/)
+You can define the `propagation_seconds` explicitly. Otherwise, it will use the default value (currently set to `60` seconds).
+
+[Full Documentation](https://go-acme.github.io/lego/dns/gehirn/)
 
 </details>
 
@@ -1223,11 +1228,9 @@ dns:
   propagation_seconds: 240
 ```
 
-To obtain the `noris_token` follow the instructions as described in our [GitHub repository][GitHub repo].
-
 You can define the `propagation_seconds` explicitly. Otherwise, it will use the default value (currently set to `60` seconds).
 
-[GitHub repo]: https://github.com/noris-network/certbot-dns-norisnetwork#get-your-api-token
+[Full Documentation](https://go-acme.github.io/lego/dns/norisnetwork/)
 
 </details>
 
