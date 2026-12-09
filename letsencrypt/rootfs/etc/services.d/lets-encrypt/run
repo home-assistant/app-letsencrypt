@@ -28,9 +28,6 @@ TEST_CERT=$(bashio::config 'test_cert')
 VERBOSE=$(bashio::config 'verbose')
 FORCE_RENEW=$(bashio::config 'force_renew')
 
-# Legacy providers not supported by lego/certbot-dns-multi
-LEGACY_PROVIDERS="dns-eurodns dns-gehirn dns-noris"
-
 # Deprecated providers not having feature parity in lego/certbot-dns-multi
 DEPRECATED_PROVIDERS="dns-azure dns-he"
 
@@ -44,44 +41,9 @@ if [ "${CHALLENGE}" == "dns" ]; then
     fi
     bashio::log.info "Use propagation seconds: ${PROPAGATION_SECONDS}"
 
-    # Check if this is a legacy provider (not supported by dns-multi)
+    # Check if this is a deprecated provider (not having feature parity in dns-multi)
     # shellcheck disable=SC2076
-    if [[ " ${LEGACY_PROVIDERS} " =~ " ${DNS_PROVIDER} " ]]; then
-        bashio::log.info "Using dedicated certbot plugin for ${DNS_PROVIDER}"
-
-        case "${DNS_PROVIDER}" in
-            # Eurodns
-            'dns-eurodns')
-                bashio::config.require 'dns.eurodns_applicationId'
-                bashio::config.require 'dns.eurodns_apiKey'
-
-                echo "dns_eurodns_apiKey = $(bashio::config 'dns.eurodns_apiKey')" > "${DNS_API_KEY}"
-                echo "dns_eurodns_applicationId = $(bashio::config 'dns.eurodns_applicationId')" >> "${DNS_API_KEY}"
-
-                ACME_ARGUMENTS+=("--authenticator" "${DNS_PROVIDER}" "--${DNS_PROVIDER}-credentials" "${DNS_API_KEY}" "--${DNS_PROVIDER}-propagation-seconds" "${PROPAGATION_SECONDS}")
-                ;;
-
-            # Gehirn
-            'dns-gehirn')
-                bashio::config.require 'dns.gehirn_api_token'
-                bashio::config.require 'dns.gehirn_api_secret'
-
-                echo "dns_gehirn_api_secret = $(bashio::config 'dns.gehirn_api_secret')" > "${DNS_API_KEY}"
-                echo "dns_gehirn_api_token = $(bashio::config 'dns.gehirn_api_token')" >> "${DNS_API_KEY}"
-
-                ACME_ARGUMENTS+=("--${DNS_PROVIDER}" "--${DNS_PROVIDER}-credentials" "${DNS_API_KEY}")
-                ;;
-
-            # noris network
-            'dns-noris')
-                bashio::config.require 'dns.noris_token'
-
-                echo "dns_noris_token = $(bashio::config 'dns.noris_token')" > "${DNS_API_KEY}"
-
-                ACME_ARGUMENTS+=("--authenticator" "${DNS_PROVIDER}" "--${DNS_PROVIDER}-credentials" "${DNS_API_KEY}" "--${DNS_PROVIDER}-propagation-seconds" "${PROPAGATION_SECONDS}")
-                ;;
-        esac
-    elif [[ " ${DEPRECATED_PROVIDERS} " =~ " ${DNS_PROVIDER} " ]]; then
+    if [[ " ${DEPRECATED_PROVIDERS} " =~ " ${DNS_PROVIDER} " ]]; then
         bashio::log.warning "Using deprecated certbot plugin for ${DNS_PROVIDER}"
 
         case "${DNS_PROVIDER}" in
@@ -124,7 +86,9 @@ if [ "${CHALLENGE}" == "dns" ]; then
             ["dns-duckdns"]="duckdns"
             ["dns-dynu"]="dynu"
             ["dns-easydns"]="easydns"
+            ["dns-eurodns"]="eurodns"
             ["dns-gandi"]="gandiv5"
+            ["dns-gehirn"]="gehirn"
             ["dns-godaddy"]="godaddy"
             ["dns-google"]="gcloud"
             ["dns-hetzner"]="hetzner"
@@ -140,6 +104,7 @@ if [ "${CHALLENGE}" == "dns" ]; then
             ["dns-namecheap"]="namecheap"
             ["dns-netcup"]="netcup"
             ["dns-njalla"]="njalla"
+            ["dns-noris"]="norisnetwork"
             ["dns-nsone"]="ns1"
             ["dns-ovh"]="ovh"
             ["dns-plesk"]="plesk"
@@ -291,6 +256,14 @@ if [ "${CHALLENGE}" == "dns" ]; then
             fi
             ;;
 
+        # EuroDNS
+        'dns-eurodns')
+            bashio::config.require 'dns.eurodns_applicationId'
+            bashio::config.require 'dns.eurodns_apiKey'
+            echo "EURODNS_APP_ID=$(bashio::config 'dns.eurodns_applicationId')" >> "${DNS_MULTI_CREDS}"
+            echo "EURODNS_API_KEY=$(bashio::config 'dns.eurodns_apiKey')" >> "${DNS_MULTI_CREDS}"
+            ;;
+
         # Gandi Live DNS (v5)
         'dns-gandi')
             if bashio::config.exists 'dns.gandi_token'; then
@@ -300,6 +273,14 @@ if [ "${CHALLENGE}" == "dns" ]; then
                 bashio::log.warning "Using Gandi API key (deprecated)"
                 echo "GANDIV5_API_KEY=$(bashio::config 'dns.gandi_api_key')" >> "${DNS_MULTI_CREDS}"
             fi
+            ;;
+
+        # Gehirn
+        'dns-gehirn')
+            bashio::config.require 'dns.gehirn_api_token'
+            bashio::config.require 'dns.gehirn_api_secret'
+            echo "GEHIRN_TOKEN_ID=$(bashio::config 'dns.gehirn_api_token')" >> "${DNS_MULTI_CREDS}"
+            echo "GEHIRN_TOKEN_SECRET=$(bashio::config 'dns.gehirn_api_secret')" >> "${DNS_MULTI_CREDS}"
             ;;
 
         # Go Daddy
@@ -422,6 +403,12 @@ if [ "${CHALLENGE}" == "dns" ]; then
         'dns-njalla')
             bashio::config.require 'dns.njalla_token'
             echo "NJALLA_TOKEN=$(bashio::config 'dns.njalla_token')" >> "${DNS_MULTI_CREDS}"
+            ;;
+
+        # noris network
+        'dns-noris')
+            bashio::config.require 'dns.noris_token'
+            echo "NORISNETWORK_API_TOKEN=$(bashio::config 'dns.noris_token')" >> "${DNS_MULTI_CREDS}"
             ;;
 
         # NS1
