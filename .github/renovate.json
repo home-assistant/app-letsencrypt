@@ -23,16 +23,6 @@
     },
     {
       "customType": "regex",
-      "description": "certbot-dns-hurricane-electric in the Dockerfile",
-      "managerFilePatterns": ["/^letsencrypt/Dockerfile$/"],
-      "matchStrings": [
-        "\\sCERTBOT_DNS_HURRICANE_ELECTRIC_VERSION=(?<currentValue>\\S+)"
-      ],
-      "depNameTemplate": "certbot-dns-hurricane-electric",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
       "description": "certbot-dns-multi in the Dockerfile",
       "managerFilePatterns": ["/^letsencrypt/Dockerfile$/"],
       "matchStrings": ["\\sCERTBOT_DNS_MULTI_VERSION=(?<currentValue>\\S+)"],

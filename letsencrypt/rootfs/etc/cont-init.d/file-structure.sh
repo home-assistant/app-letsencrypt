@@ -59,6 +59,16 @@ if bashio::config.has_value 'dns.gandi_sharing_id'; then
     exit 1
 fi
 
+if bashio::config.has_value 'dns.he_user' || bashio::config.has_value 'dns.he_pass'; then
+    if [ "$(bashio::config 'dns.provider')" == "dns-he" ] && ! bashio::config.has_value 'dns.he_tokens'; then
+        bashio::log.error "he_user and he_pass are not supported since Letsencrypt Home Assistant App v7.0.0."
+        bashio::log.error "Hurricane Electric now requires a dynamic DNS key for each domain in he_tokens, see the Hurricane Electric section of the app documentation."
+        exit 1
+    else
+        bashio::log.warning "he_user and he_pass are not used since Letsencrypt Home Assistant App v7.0.0, please remove them from your configuration."
+    fi
+fi
+
 if bashio::config.has_value 'dns.ionos_endpoint'; then
     if [ "$(bashio::config 'dns.ionos_endpoint')" != "https://api.hosting.ionos.com" ]; then
         bashio::log.error "ionos_endpoint is not supported since Letsencrypt Home Assistant App v6.0.0."
