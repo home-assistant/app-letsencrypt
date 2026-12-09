@@ -6,7 +6,6 @@
 # ==============================================================================
 CERT_DIR=/data/letsencrypt
 WORK_DIR=/data/workdir
-DNS_API_KEY=/data/dnsapikey
 DNS_MULTI_CREDS=/data/dns-multi.ini
 ACME_ARGUMENTS=()
 KEY_ARGUMENTS=()
@@ -29,7 +28,7 @@ VERBOSE=$(bashio::config 'verbose')
 FORCE_RENEW=$(bashio::config 'force_renew')
 
 # Deprecated providers not having feature parity in lego/certbot-dns-multi
-DEPRECATED_PROVIDERS="dns-azure dns-he"
+DEPRECATED_PROVIDERS="dns-azure"
 
 # Append KEY=VALUE to the dns-multi credentials file.
 # Quote the value because configobj splits unquoted values at commas and strips
@@ -71,18 +70,6 @@ if [ "${CHALLENGE}" == "dns" ]; then
                 # File is copied during container init by file-structure.sh
                 ACME_ARGUMENTS+=("--authenticator" "dns-azure" "--dns-azure-config" "/data/azure_creds" "--dns-azure-propagation-seconds" "${PROPAGATION_SECONDS}")
                 ;;
-            # Hurricane Electric DNS
-            'dns-he')
-                bashio::log.warning "The dns-he provider is deprecated, please migrate to generic lego configuration using dns-lego provider"
-
-                bashio::config.require 'dns.he_user'
-                bashio::config.require 'dns.he_pass'
-
-                echo -e "dns_hurricane_electric_pass = $(bashio::config 'dns.he_pass')\n" \
-                      "dns_hurricane_electric_user = $(bashio::config 'dns.he_user')" > "${DNS_API_KEY}"
-
-                ACME_ARGUMENTS+=("--authenticator" "dns-hurricane_electric" "--dns-hurricane_electric-credentials" "/data/dnsapikey" "--dns-hurricane_electric-propagation-seconds" "${PROPAGATION_SECONDS}")
-                ;;
         esac
     else
         # Use certbot-dns-multi for all other providers
@@ -108,6 +95,7 @@ if [ "${CHALLENGE}" == "dns" ]; then
             ["dns-gehirn"]="gehirn"
             ["dns-godaddy"]="godaddy"
             ["dns-google"]="gcloud"
+            ["dns-he"]="hurricane"
             ["dns-hetzner"]="hetzner"
             ["dns-httpreq"]="httpreq"
             ["dns-infomaniak"]="infomaniak"
@@ -313,6 +301,34 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.google_creds'
             # File is copied during container init by file-structure.sh
             dns_multi_cred GCE_SERVICE_ACCOUNT_FILE "/data/google.json"
+            ;;
+
+        # Hurricane Electric
+        'dns-he')
+            if ! bashio::config.has_value 'dns.he_tokens'; then
+                bashio::log.error "dns.he_tokens must be configured for dns-he provider"
+                exit 1
+            fi
+
+            # A dynamic TXT record holds one value and certbot publishes all challenges before validating
+            for domain in ${DOMAINS}; do
+                if [[ "${domain}" == \*.* ]] && grep -qxF "${domain#\*.}" <<< "${DOMAINS}"; then
+                    bashio::log.error "Hurricane Electric cannot validate ${domain} and ${domain#\*.} in the same certificate, remove one of them from domains."
+                    exit 1
+                fi
+            done
+
+            HE_TOKENS=()
+            HE_TOKEN_COUNT=$(bashio::config 'dns.he_tokens | length')
+            for (( i=0; i < HE_TOKEN_COUNT; i++ )); do
+                he_entry="$(bashio::config "dns.he_tokens[${i}]")"
+                if [[ ! "${he_entry}" =~ ^[^:,\"[:space:]]+:[^:,\"[:space:]]+$ ]]; then
+                    bashio::log.error "Invalid he_tokens entry number $((i + 1)) (must be DOMAIN:TOKEN without spaces, commas or quotes)"
+                    exit 1
+                fi
+                HE_TOKENS+=("${he_entry}")
+            done
+            dns_multi_cred "HURRICANE_TOKENS" "$(IFS=,; echo "${HE_TOKENS[*]}")"
             ;;
 
         # Hetzner

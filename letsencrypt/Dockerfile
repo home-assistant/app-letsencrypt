@@ -7,11 +7,10 @@ ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
 # setup base
 # certbot-dns-multi replaces most individual DNS plugins using lego
-# Azure and HE are kept as deprecated legacy plugins for backward compatibility (will be removed in future version)
+# Azure is kept as a deprecated legacy plugin for backward compatibility (will be removed in future version)
 ARG \
     ACME_VERSION=3.3.0 \
     CERTBOT_DNS_AZURE_VERSION=2.6.1 \
-    CERTBOT_DNS_HURRICANE_ELECTRIC_VERSION=0.1.0 \
     CERTBOT_DNS_MULTI_VERSION=5.9.0 \
     CERTBOT_VERSION=3.3.0 \
     CRYPTOGRAPHY_VERSION=44.0.3
@@ -36,7 +35,6 @@ RUN \
         acme==${ACME_VERSION} \
         certbot==${CERTBOT_VERSION} \
         certbot-dns-azure==${CERTBOT_DNS_AZURE_VERSION} \
-        certbot-dns-hurricane-electric==${CERTBOT_DNS_HURRICANE_ELECTRIC_VERSION} \
         certbot-dns-multi==${CERTBOT_DNS_MULTI_VERSION} \
         cryptography==${CRYPTOGRAPHY_VERSION} \
     && apt-get purge -y --auto-remove \

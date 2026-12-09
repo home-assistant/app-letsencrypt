@@ -134,8 +134,7 @@ gehirn_api_token: ""
 godaddy_key: ""
 godaddy_secret: ""
 google_creds: ""
-he_pass: ""
-he_user: ""
+he_tokens: []
 hetzner_api_token: ""
 httpreq_endpoint: ""
 httpreq_password: ""
@@ -893,24 +892,45 @@ You can find additional information regarding the required permissions in the "c
 <details>
   <summary>Hurricane Electric (HE)</summary>
 
-Use of this plugin requires your Hurricane Electric username and password.
-You will need to create the dynamic TXT record from within the dns.he.net interface before you will be able to make updates. You will not be able to dynamically create and delete these TXT records as doing so would subsequently remove your ddns key associated with the record.
+This provider uses a dynamic DNS key for each domain. Your Hurricane Electric
+account password is not needed.
+
+Do the following in the [dns.he.net](https://dns.he.net/) interface for every
+entry in `domains`:
+
+1. Create a TXT record named `_acme-challenge.your.domain.tld`. Use any
+   placeholder text as its value.
+2. Tick **Enable entry for dynamic dns** on the record.
+3. Click the DDNS icon of the record and generate a key. Use an alphanumeric key.
+4. Add `your.domain.tld:key` to `he_tokens`.
+
+For a wildcard domain like `*.domain.tld`, name the record
+`_acme-challenge.domain.tld` and use `domain.tld:key` in `he_tokens`.
 
 ```yaml
 email: your.email@example.com
 domains:
   - your.domain.tld
+  - other.domain.tld
 certfile: fullchain.pem
 keyfile: privkey.pem
 challenge: dns
 dns:
   propagation_seconds: 310
   provider: dns-he
-  he_user: me
-  he_pass: ******
+  he_tokens:
+    - "your.domain.tld:first-ddns-key"
+    - "other.domain.tld:second-ddns-key"
 ```
 
-[Full Documentation](https://dns.he.net/)
+**Notes:**
+
+- `he_user` and `he_pass` are no longer supported since v7.0.0. Remove them
+  from your configuration after adding `he_tokens`.
+- A certificate cannot contain both `domain.tld` and `*.domain.tld`. Both use
+  the same TXT record, which holds a single value.
+
+[Full Documentation](https://go-acme.github.io/lego/dns/hurricane/)
 
 </details>
 
