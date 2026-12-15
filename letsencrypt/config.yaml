@@ -197,3 +197,4 @@ schema:
   eab_kid: str?
   eab_hmac_key: str?
 startup: once
+supervisor_api_tcp: false
