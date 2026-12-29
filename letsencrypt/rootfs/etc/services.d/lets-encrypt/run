@@ -31,6 +31,23 @@ FORCE_RENEW=$(bashio::config 'force_renew')
 # Deprecated providers not having feature parity in lego/certbot-dns-multi
 DEPRECATED_PROVIDERS="dns-azure dns-he"
 
+# Append KEY=VALUE to the dns-multi credentials file.
+# Quote the value because configobj splits unquoted values at commas and strips
+# whitespace and # comments. Configobj has no escapes, so pick a quote the value lacks.
+function dns_multi_cred() {
+    local key="$1"
+    local value="$2"
+    local quote
+    for quote in '"' "'" '"""' "'''"; do
+        if [[ "${value}" != *"${quote}"* ]]; then
+            echo "${key}=${quote}${value}${quote}" >> "${DNS_MULTI_CREDS}"
+            return
+        fi
+    done
+    bashio::log.error "Value of ${key} contains both ''' and \"\"\" and cannot be written to the credentials file"
+    exit 1
+}
+
 if [ "${CHALLENGE}" == "dns" ]; then
     bashio::config.require 'dns.provider'
     bashio::log.info "Selected DNS Provider: ${DNS_PROVIDER}"
@@ -147,7 +164,7 @@ if [ "${CHALLENGE}" == "dns" ]; then
                         bashio::log.error "Invalid lego_env entry (must be KEY=VALUE): ${env_entry}"
                         exit 1
                     fi
-                    echo "${env_entry}" >> "${DNS_MULTI_CREDS}"
+                    dns_multi_cred "${env_entry%%=*}" "${env_entry#*=}"
                 done
             else
                 bashio::log.error "dns.lego_env must be configured for dns-lego provider"
@@ -158,43 +175,43 @@ if [ "${CHALLENGE}" == "dns" ]; then
         # Bunny
         'dns-bunny')
             bashio::config.require 'dns.bunny_api_key'
-            echo "BUNNY_API_KEY=$(bashio::config 'dns.bunny_api_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred BUNNY_API_KEY "$(bashio::config 'dns.bunny_api_key')"
             ;;
 
         # CloudFlare
         'dns-cloudflare')
             if bashio::config.exists 'dns.cloudflare_api_token'; then
                 bashio::log.info "Using CloudFlare token"
-                echo "CLOUDFLARE_DNS_API_TOKEN=$(bashio::config 'dns.cloudflare_api_token')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred CLOUDFLARE_DNS_API_TOKEN "$(bashio::config 'dns.cloudflare_api_token')"
             else
                 bashio::log.warning "Using CloudFlare global key (not recommended!)"
-                echo "CF_API_EMAIL=$(bashio::config 'dns.cloudflare_email')" >> "${DNS_MULTI_CREDS}"
-                echo "CF_API_KEY=$(bashio::config 'dns.cloudflare_api_key')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred CF_API_EMAIL "$(bashio::config 'dns.cloudflare_email')"
+                dns_multi_cred CF_API_KEY "$(bashio::config 'dns.cloudflare_api_key')"
             fi
             ;;
 
         # ClouDNS
         'dns-cloudns')
             bashio::config.require 'dns.cloudns_auth_password'
-            echo "CLOUDNS_AUTH_PASSWORD=$(bashio::config 'dns.cloudns_auth_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred CLOUDNS_AUTH_PASSWORD "$(bashio::config 'dns.cloudns_auth_password')"
             if bashio::config.exists 'dns.cloudns_auth_id'; then
-                echo "CLOUDNS_AUTH_ID=$(bashio::config 'dns.cloudns_auth_id')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred CLOUDNS_AUTH_ID "$(bashio::config 'dns.cloudns_auth_id')"
             fi
             if bashio::config.exists 'dns.cloudns_sub_auth_id'; then
-                echo "CLOUDNS_SUB_AUTH_ID=$(bashio::config 'dns.cloudns_sub_auth_id')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred CLOUDNS_SUB_AUTH_ID "$(bashio::config 'dns.cloudns_sub_auth_id')"
             fi
             ;;
 
         # deSEC.io
         'dns-desec')
             bashio::config.require 'dns.desec_token'
-            echo "DESEC_TOKEN=$(bashio::config 'dns.desec_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DESEC_TOKEN "$(bashio::config 'dns.desec_token')"
             ;;
 
         # Digital Ocean
         'dns-digitalocean')
             bashio::config.require 'dns.digitalocean_token'
-            echo "DO_AUTH_TOKEN=$(bashio::config 'dns.digitalocean_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DO_AUTH_TOKEN "$(bashio::config 'dns.digitalocean_token')"
             ;;
 
         # DirectAdmin
@@ -202,57 +219,57 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.directadmin_url'
             bashio::config.require 'dns.directadmin_username'
             bashio::config.require 'dns.directadmin_password'
-            echo "DIRECTADMIN_API_URL=$(bashio::config 'dns.directadmin_url')" >> "${DNS_MULTI_CREDS}"
-            echo "DIRECTADMIN_USERNAME=$(bashio::config 'dns.directadmin_username')" >> "${DNS_MULTI_CREDS}"
-            echo "DIRECTADMIN_PASSWORD=$(bashio::config 'dns.directadmin_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DIRECTADMIN_API_URL "$(bashio::config 'dns.directadmin_url')"
+            dns_multi_cred DIRECTADMIN_USERNAME "$(bashio::config 'dns.directadmin_username')"
+            dns_multi_cred DIRECTADMIN_PASSWORD "$(bashio::config 'dns.directadmin_password')"
             ;;
 
         # DNSimple
         'dns-dnsimple')
             bashio::config.require 'dns.dnsimple_token'
-            echo "DNSIMPLE_OAUTH_TOKEN=$(bashio::config 'dns.dnsimple_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DNSIMPLE_OAUTH_TOKEN "$(bashio::config 'dns.dnsimple_token')"
             ;;
 
         # DNS Made Easy
         'dns-dnsmadeeasy')
             bashio::config.require 'dns.dnsmadeeasy_api_key'
             bashio::config.require 'dns.dnsmadeeasy_secret_key'
-            echo "DNSMADEEASY_API_KEY=$(bashio::config 'dns.dnsmadeeasy_api_key')" >> "${DNS_MULTI_CREDS}"
-            echo "DNSMADEEASY_API_SECRET=$(bashio::config 'dns.dnsmadeeasy_secret_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DNSMADEEASY_API_KEY "$(bashio::config 'dns.dnsmadeeasy_api_key')"
+            dns_multi_cred DNSMADEEASY_API_SECRET "$(bashio::config 'dns.dnsmadeeasy_secret_key')"
             ;;
 
         # Domain Offensive (do.de)
         'dns-domainoffensive')
             bashio::config.require 'dns.domainoffensive_token'
-            echo "DODE_TOKEN=$(bashio::config 'dns.domainoffensive_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DODE_TOKEN "$(bashio::config 'dns.domainoffensive_token')"
             ;;
 
         # DreamHost
         'dns-dreamhost')
             bashio::config.require 'dns.dreamhost_api_key'
-            echo "DREAMHOST_API_KEY=$(bashio::config 'dns.dreamhost_api_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DREAMHOST_API_KEY "$(bashio::config 'dns.dreamhost_api_key')"
             ;;
 
         # Duck DNS
         'dns-duckdns')
             bashio::config.require 'dns.duckdns_token'
-            echo "DUCKDNS_TOKEN=$(bashio::config 'dns.duckdns_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DUCKDNS_TOKEN "$(bashio::config 'dns.duckdns_token')"
             ;;
 
         # Dynu
         'dns-dynu')
             bashio::config.require 'dns.dynu_auth_token'
-            echo "DYNU_API_KEY=$(bashio::config 'dns.dynu_auth_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred DYNU_API_KEY "$(bashio::config 'dns.dynu_auth_token')"
             ;;
 
         # EasyDNS
         'dns-easydns')
             bashio::config.require 'dns.easydns_key'
             bashio::config.require 'dns.easydns_token'
-            echo "EASYDNS_KEY=$(bashio::config 'dns.easydns_key')" >> "${DNS_MULTI_CREDS}"
-            echo "EASYDNS_TOKEN=$(bashio::config 'dns.easydns_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred EASYDNS_KEY "$(bashio::config 'dns.easydns_key')"
+            dns_multi_cred EASYDNS_TOKEN "$(bashio::config 'dns.easydns_token')"
             if bashio::config.exists 'dns.easydns_endpoint'; then
-                echo "EASYDNS_ENDPOINT=$(bashio::config 'dns.easydns_endpoint')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred EASYDNS_ENDPOINT "$(bashio::config 'dns.easydns_endpoint')"
             fi
             ;;
 
@@ -260,18 +277,18 @@ if [ "${CHALLENGE}" == "dns" ]; then
         'dns-eurodns')
             bashio::config.require 'dns.eurodns_applicationId'
             bashio::config.require 'dns.eurodns_apiKey'
-            echo "EURODNS_APP_ID=$(bashio::config 'dns.eurodns_applicationId')" >> "${DNS_MULTI_CREDS}"
-            echo "EURODNS_API_KEY=$(bashio::config 'dns.eurodns_apiKey')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred EURODNS_APP_ID "$(bashio::config 'dns.eurodns_applicationId')"
+            dns_multi_cred EURODNS_API_KEY "$(bashio::config 'dns.eurodns_apiKey')"
             ;;
 
         # Gandi Live DNS (v5)
         'dns-gandi')
             if bashio::config.exists 'dns.gandi_token'; then
                 bashio::log.info "Using Gandi personal access token"
-                echo "GANDIV5_PERSONAL_ACCESS_TOKEN=$(bashio::config 'dns.gandi_token')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred GANDIV5_PERSONAL_ACCESS_TOKEN "$(bashio::config 'dns.gandi_token')"
             elif bashio::config.exists 'dns.gandi_api_key'; then
                 bashio::log.warning "Using Gandi API key (deprecated)"
-                echo "GANDIV5_API_KEY=$(bashio::config 'dns.gandi_api_key')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred GANDIV5_API_KEY "$(bashio::config 'dns.gandi_api_key')"
             fi
             ;;
 
@@ -279,57 +296,57 @@ if [ "${CHALLENGE}" == "dns" ]; then
         'dns-gehirn')
             bashio::config.require 'dns.gehirn_api_token'
             bashio::config.require 'dns.gehirn_api_secret'
-            echo "GEHIRN_TOKEN_ID=$(bashio::config 'dns.gehirn_api_token')" >> "${DNS_MULTI_CREDS}"
-            echo "GEHIRN_TOKEN_SECRET=$(bashio::config 'dns.gehirn_api_secret')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred GEHIRN_TOKEN_ID "$(bashio::config 'dns.gehirn_api_token')"
+            dns_multi_cred GEHIRN_TOKEN_SECRET "$(bashio::config 'dns.gehirn_api_secret')"
             ;;
 
         # Go Daddy
         'dns-godaddy')
             bashio::config.require 'dns.godaddy_key'
             bashio::config.require 'dns.godaddy_secret'
-            echo "GODADDY_API_KEY=$(bashio::config 'dns.godaddy_key')" >> "${DNS_MULTI_CREDS}"
-            echo "GODADDY_API_SECRET=$(bashio::config 'dns.godaddy_secret')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred GODADDY_API_KEY "$(bashio::config 'dns.godaddy_key')"
+            dns_multi_cred GODADDY_API_SECRET "$(bashio::config 'dns.godaddy_secret')"
             ;;
 
         # Google Cloud
         'dns-google')
             bashio::config.require 'dns.google_creds'
             # File is copied during container init by file-structure.sh
-            echo "GCE_SERVICE_ACCOUNT_FILE=/data/google.json" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred GCE_SERVICE_ACCOUNT_FILE "/data/google.json"
             ;;
 
         # Hetzner
         'dns-hetzner')
             bashio::config.require 'dns.hetzner_api_token'
-            echo "HETZNER_API_TOKEN=$(bashio::config 'dns.hetzner_api_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred HETZNER_API_TOKEN "$(bashio::config 'dns.hetzner_api_token')"
             ;;
 
         # HTTP request
         'dns-httpreq')
             bashio::config.require 'dns.httpreq_endpoint'
-            echo "HTTPREQ_ENDPOINT=$(bashio::config 'dns.httpreq_endpoint')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred HTTPREQ_ENDPOINT "$(bashio::config 'dns.httpreq_endpoint')"
             if bashio::config.exists 'dns.httpreq_username' || bashio::config.exists 'dns.httpreq_password'; then
                 bashio::config.require 'dns.httpreq_username'
                 bashio::config.require 'dns.httpreq_password'
-                echo "HTTPREQ_USERNAME=$(bashio::config 'dns.httpreq_username')" >> "${DNS_MULTI_CREDS}"
-                echo "HTTPREQ_PASSWORD=$(bashio::config 'dns.httpreq_password')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred HTTPREQ_USERNAME "$(bashio::config 'dns.httpreq_username')"
+                dns_multi_cred HTTPREQ_PASSWORD "$(bashio::config 'dns.httpreq_password')"
             fi
             ;;
 
         # Infomaniak
         'dns-infomaniak')
             bashio::config.require 'dns.infomaniak_api_token'
-            echo "INFOMANIAK_ACCESS_TOKEN=$(bashio::config 'dns.infomaniak_api_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred INFOMANIAK_ACCESS_TOKEN "$(bashio::config 'dns.infomaniak_api_token')"
             ;;
 
         # INWX
         'dns-inwx')
             bashio::config.require 'dns.inwx_username'
             bashio::config.require 'dns.inwx_password'
-            echo "INWX_USERNAME=$(bashio::config 'dns.inwx_username')" >> "${DNS_MULTI_CREDS}"
-            echo "INWX_PASSWORD=$(bashio::config 'dns.inwx_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred INWX_USERNAME "$(bashio::config 'dns.inwx_username')"
+            dns_multi_cred INWX_PASSWORD "$(bashio::config 'dns.inwx_password')"
             if bashio::config.exists 'dns.inwx_shared_secret'; then
-                echo "INWX_SHARED_SECRET=$(bashio::config 'dns.inwx_shared_secret')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred INWX_SHARED_SECRET "$(bashio::config 'dns.inwx_shared_secret')"
             fi
             ;;
 
@@ -338,21 +355,21 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.ionos_prefix'
             bashio::config.require 'dns.ionos_secret'
             # IONOS API key format is prefix.secret
-            echo "IONOS_API_KEY=$(bashio::config 'dns.ionos_prefix').$(bashio::config 'dns.ionos_secret')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred IONOS_API_KEY "$(bashio::config 'dns.ionos_prefix').$(bashio::config 'dns.ionos_secret')"
             ;;
 
         # Joker
         'dns-joker')
             bashio::config.require 'dns.joker_username'
             bashio::config.require 'dns.joker_password'
-            echo "JOKER_USERNAME=$(bashio::config 'dns.joker_username')" >> "${DNS_MULTI_CREDS}"
-            echo "JOKER_PASSWORD=$(bashio::config 'dns.joker_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred JOKER_USERNAME "$(bashio::config 'dns.joker_username')"
+            dns_multi_cred JOKER_PASSWORD "$(bashio::config 'dns.joker_password')"
             ;;
 
         # Linode (v4)
         'dns-linode')
             bashio::config.require 'dns.linode_key'
-            echo "LINODE_TOKEN=$(bashio::config 'dns.linode_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred LINODE_TOKEN "$(bashio::config 'dns.linode_key')"
             ;;
 
         # Loopia
@@ -363,30 +380,30 @@ if [ "${CHALLENGE}" == "dns" ]; then
                 bashio::log.info "Increasing DNS propagation limit for Loopia to at least 900 seconds due to caching issues."
                 PROPAGATION_SECONDS=900
             fi
-            echo "LOOPIA_API_USER=$(bashio::config 'dns.loopia_user')" >> "${DNS_MULTI_CREDS}"
-            echo "LOOPIA_API_PASSWORD=$(bashio::config 'dns.loopia_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred LOOPIA_API_USER "$(bashio::config 'dns.loopia_user')"
+            dns_multi_cred LOOPIA_API_PASSWORD "$(bashio::config 'dns.loopia_password')"
             ;;
 
         # LuaDNS
         'dns-luadns')
             bashio::config.require 'dns.luadns_email'
             bashio::config.require 'dns.luadns_token'
-            echo "LUADNS_API_USERNAME=$(bashio::config 'dns.luadns_email')" >> "${DNS_MULTI_CREDS}"
-            echo "LUADNS_API_TOKEN=$(bashio::config 'dns.luadns_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred LUADNS_API_USERNAME "$(bashio::config 'dns.luadns_email')"
+            dns_multi_cred LUADNS_API_TOKEN "$(bashio::config 'dns.luadns_token')"
             ;;
 
         # mijn.host
         'dns-mijn-host')
             bashio::config.require 'dns.mijn_host_api_key'
-            echo "MIJNHOST_API_KEY=$(bashio::config 'dns.mijn_host_api_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred MIJNHOST_API_KEY "$(bashio::config 'dns.mijn_host_api_key')"
             ;;
 
         # Namecheap
         'dns-namecheap')
             bashio::config.require 'dns.namecheap_username'
             bashio::config.require 'dns.namecheap_api_key'
-            echo "NAMECHEAP_API_USER=$(bashio::config 'dns.namecheap_username')" >> "${DNS_MULTI_CREDS}"
-            echo "NAMECHEAP_API_KEY=$(bashio::config 'dns.namecheap_api_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred NAMECHEAP_API_USER "$(bashio::config 'dns.namecheap_username')"
+            dns_multi_cred NAMECHEAP_API_KEY "$(bashio::config 'dns.namecheap_api_key')"
             ;;
 
         # Netcup
@@ -394,27 +411,27 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.netcup_customer_id'
             bashio::config.require 'dns.netcup_api_key'
             bashio::config.require 'dns.netcup_api_password'
-            echo "NETCUP_CUSTOMER_NUMBER=$(bashio::config 'dns.netcup_customer_id')" >> "${DNS_MULTI_CREDS}"
-            echo "NETCUP_API_KEY=$(bashio::config 'dns.netcup_api_key')" >> "${DNS_MULTI_CREDS}"
-            echo "NETCUP_API_PASSWORD=$(bashio::config 'dns.netcup_api_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred NETCUP_CUSTOMER_NUMBER "$(bashio::config 'dns.netcup_customer_id')"
+            dns_multi_cred NETCUP_API_KEY "$(bashio::config 'dns.netcup_api_key')"
+            dns_multi_cred NETCUP_API_PASSWORD "$(bashio::config 'dns.netcup_api_password')"
             ;;
 
         # Njalla
         'dns-njalla')
             bashio::config.require 'dns.njalla_token'
-            echo "NJALLA_TOKEN=$(bashio::config 'dns.njalla_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred NJALLA_TOKEN "$(bashio::config 'dns.njalla_token')"
             ;;
 
         # noris network
         'dns-noris')
             bashio::config.require 'dns.noris_token'
-            echo "NORISNETWORK_API_TOKEN=$(bashio::config 'dns.noris_token')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred NORISNETWORK_API_TOKEN "$(bashio::config 'dns.noris_token')"
             ;;
 
         # NS1
         'dns-nsone')
             bashio::config.require 'dns.nsone_api_key'
-            echo "NS1_API_KEY=$(bashio::config 'dns.nsone_api_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred NS1_API_KEY "$(bashio::config 'dns.nsone_api_key')"
             ;;
 
         # OVH
@@ -423,10 +440,10 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.ovh_application_secret'
             bashio::config.require 'dns.ovh_consumer_key'
             bashio::config.require 'dns.ovh_endpoint'
-            echo "OVH_APPLICATION_KEY=$(bashio::config 'dns.ovh_application_key')" >> "${DNS_MULTI_CREDS}"
-            echo "OVH_APPLICATION_SECRET=$(bashio::config 'dns.ovh_application_secret')" >> "${DNS_MULTI_CREDS}"
-            echo "OVH_CONSUMER_KEY=$(bashio::config 'dns.ovh_consumer_key')" >> "${DNS_MULTI_CREDS}"
-            echo "OVH_ENDPOINT=$(bashio::config 'dns.ovh_endpoint')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred OVH_APPLICATION_KEY "$(bashio::config 'dns.ovh_application_key')"
+            dns_multi_cred OVH_APPLICATION_SECRET "$(bashio::config 'dns.ovh_application_secret')"
+            dns_multi_cred OVH_CONSUMER_KEY "$(bashio::config 'dns.ovh_consumer_key')"
+            dns_multi_cred OVH_ENDPOINT "$(bashio::config 'dns.ovh_endpoint')"
             ;;
 
         # plesk.com
@@ -438,17 +455,17 @@ if [ "${CHALLENGE}" == "dns" ]; then
                 bashio::log.info "Increasing DNS propagation limit for Plesk to at least 120 seconds."
                 PROPAGATION_SECONDS=120
             fi
-            echo "PLESK_SERVER_BASE_URL=$(bashio::config 'dns.plesk_api_url')" >> "${DNS_MULTI_CREDS}"
-            echo "PLESK_USERNAME=$(bashio::config 'dns.plesk_username')" >> "${DNS_MULTI_CREDS}"
-            echo "PLESK_PASSWORD=$(bashio::config 'dns.plesk_password')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred PLESK_SERVER_BASE_URL "$(bashio::config 'dns.plesk_api_url')"
+            dns_multi_cred PLESK_USERNAME "$(bashio::config 'dns.plesk_username')"
+            dns_multi_cred PLESK_PASSWORD "$(bashio::config 'dns.plesk_password')"
             ;;
 
         # Porkbun
         'dns-porkbun')
             bashio::config.require 'dns.porkbun_key'
             bashio::config.require 'dns.porkbun_secret'
-            echo "PORKBUN_API_KEY=$(bashio::config 'dns.porkbun_key')" >> "${DNS_MULTI_CREDS}"
-            echo "PORKBUN_SECRET_API_KEY=$(bashio::config 'dns.porkbun_secret')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred PORKBUN_API_KEY "$(bashio::config 'dns.porkbun_key')"
+            dns_multi_cred PORKBUN_SECRET_API_KEY "$(bashio::config 'dns.porkbun_secret')"
             ;;
 
         # RFC2136
@@ -458,14 +475,14 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.rfc2136_secret'
             RFC2136_PORT=$(bashio::config 'dns.rfc2136_port')
             if [ -n "${RFC2136_PORT}" ]; then
-                echo "RFC2136_NAMESERVER=$(bashio::config 'dns.rfc2136_server'):${RFC2136_PORT}" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred RFC2136_NAMESERVER "$(bashio::config 'dns.rfc2136_server'):${RFC2136_PORT}"
             else
-                echo "RFC2136_NAMESERVER=$(bashio::config 'dns.rfc2136_server')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred RFC2136_NAMESERVER "$(bashio::config 'dns.rfc2136_server')"
             fi
-            echo "RFC2136_TSIG_KEY=$(bashio::config 'dns.rfc2136_name')" >> "${DNS_MULTI_CREDS}"
-            echo "RFC2136_TSIG_SECRET=$(bashio::config 'dns.rfc2136_secret')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred RFC2136_TSIG_KEY "$(bashio::config 'dns.rfc2136_name')"
+            dns_multi_cred RFC2136_TSIG_SECRET "$(bashio::config 'dns.rfc2136_secret')"
             if bashio::config.exists 'dns.rfc2136_algorithm'; then
-                echo "RFC2136_TSIG_ALGORITHM=$(bashio::config 'dns.rfc2136_algorithm')" >> "${DNS_MULTI_CREDS}"
+                dns_multi_cred RFC2136_TSIG_ALGORITHM "$(bashio::config 'dns.rfc2136_algorithm')"
             fi
             ;;
 
@@ -473,31 +490,31 @@ if [ "${CHALLENGE}" == "dns" ]; then
         'dns-route53')
             bashio::config.require 'dns.aws_access_key_id'
             bashio::config.require 'dns.aws_secret_access_key'
-            echo "AWS_ACCESS_KEY_ID=$(bashio::config 'dns.aws_access_key_id')" >> "${DNS_MULTI_CREDS}"
-            echo "AWS_SECRET_ACCESS_KEY=$(bashio::config 'dns.aws_secret_access_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred AWS_ACCESS_KEY_ID "$(bashio::config 'dns.aws_access_key_id')"
+            dns_multi_cred AWS_SECRET_ACCESS_KEY "$(bashio::config 'dns.aws_secret_access_key')"
             # Lego's AWS SDK requires a region to resolve the Route53 service endpoint.
             # Route53 is a global service, so us-east-1 is the standard default.
             AWS_REGION="us-east-1"
             if bashio::config.has_value 'dns.aws_region'; then
                 AWS_REGION="$(bashio::config 'dns.aws_region')"
             fi
-            echo "AWS_REGION=${AWS_REGION}" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred AWS_REGION "${AWS_REGION}"
             ;;
 
         # SakuraCloud
         'dns-sakuracloud')
             bashio::config.require 'dns.sakuracloud_api_token'
             bashio::config.require 'dns.sakuracloud_api_secret'
-            echo "SAKURACLOUD_ACCESS_TOKEN=$(bashio::config 'dns.sakuracloud_api_token')" >> "${DNS_MULTI_CREDS}"
-            echo "SAKURACLOUD_ACCESS_TOKEN_SECRET=$(bashio::config 'dns.sakuracloud_api_secret')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred SAKURACLOUD_ACCESS_TOKEN "$(bashio::config 'dns.sakuracloud_api_token')"
+            dns_multi_cred SAKURACLOUD_ACCESS_TOKEN_SECRET "$(bashio::config 'dns.sakuracloud_api_secret')"
             ;;
 
         # Simply.com
         'dns-simply')
             bashio::config.require 'dns.simply_account_name'
             bashio::config.require 'dns.simply_api_key'
-            echo "SIMPLY_ACCOUNT_NAME=$(bashio::config 'dns.simply_account_name')" >> "${DNS_MULTI_CREDS}"
-            echo "SIMPLY_API_KEY=$(bashio::config 'dns.simply_api_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred SIMPLY_ACCOUNT_NAME "$(bashio::config 'dns.simply_account_name')"
+            dns_multi_cred SIMPLY_API_KEY "$(bashio::config 'dns.simply_api_key')"
             ;;
 
         # TransIP
@@ -505,7 +522,7 @@ if [ "${CHALLENGE}" == "dns" ]; then
             bashio::config.require 'dns.transip_username'
             bashio::config.require 'dns.transip_api_key'
 
-            echo "TRANSIP_ACCOUNT_NAME=$(bashio::config 'dns.transip_username')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred TRANSIP_ACCOUNT_NAME "$(bashio::config 'dns.transip_username')"
             ## Prepare TransIP RSA key
             TRANSIP_RSA_KEY=/data/transip-rsa.key
             touch "${TRANSIP_RSA_KEY}"
@@ -514,7 +531,7 @@ if [ "${CHALLENGE}" == "dns" ]; then
                 bashio::log.error "Failed to process TransIP API RSA key. Ensure 'dns.transip_api_key' contains a valid RSA private key."
                 exit 1
             fi
-            echo "TRANSIP_PRIVATE_KEY_PATH=${TRANSIP_RSA_KEY}" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred TRANSIP_PRIVATE_KEY_PATH "${TRANSIP_RSA_KEY}"
 
             if (( PROPAGATION_SECONDS < 240 )); then
                 bashio::log.info "Increasing DNS propagation time for TransIP to at least 240 seconds."
@@ -526,8 +543,8 @@ if [ "${CHALLENGE}" == "dns" ]; then
         'dns-websupport')
             bashio::config.require 'dns.websupport_identifier'
             bashio::config.require 'dns.websupport_secret_key'
-            echo "WEBSUPPORT_API_KEY=$(bashio::config 'dns.websupport_identifier')" >> "${DNS_MULTI_CREDS}"
-            echo "WEBSUPPORT_SECRET=$(bashio::config 'dns.websupport_secret_key')" >> "${DNS_MULTI_CREDS}"
+            dns_multi_cred WEBSUPPORT_API_KEY "$(bashio::config 'dns.websupport_identifier')"
+            dns_multi_cred WEBSUPPORT_SECRET "$(bashio::config 'dns.websupport_secret_key')"
             ;;
         esac
 
